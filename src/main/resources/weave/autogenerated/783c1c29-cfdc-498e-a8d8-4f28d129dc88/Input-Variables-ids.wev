@@ -1,0 +1,7 @@
+%dw 2.0
+
+type auto_783c1c29_cfdc_498e_a8d8_4f28d129dc88_Input_Variables_ids = {
+  ids: Array<String>, 
+  _?: Any
+}
+

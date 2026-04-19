@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd">
+	<flow name="get-products-flow">
+    <!-- Accept query params limit, offset, currencyCode -->
+
+    <!-- Call Salesforce SAPI to fetch all -->
+
+    <!-- Convert and paginate -->
+		<logger level="INFO" doc:name="startLogger" doc:id="1d42e899-cfe5-480a-b66a-d43a70779fa0" message="Start of get product Id flow"/>
+		<http:request method="GET" doc:name="getProducts-sapiCall" doc:id="f6d8ec85-03d1-407b-a112-1bdc412edd9f" config-ref="salesforceSapi-requestConfig" path="/api/products">
+			<http:headers><![CDATA[#[output application/java
+---
+{
+	"client_secret" : "abdhh",
+	"client_id" : "12345"
+}]]]></http:headers>
+		</http:request>
+		<ee:transform doc:name="paginatedResponse">
+        <ee:message>
+            <ee:set-payload><![CDATA[
+%dw 2.0
+import * from dw::core::Arrays
+var offset = if (vars.offset != null) vars.offset else 0
+var limit = if (vars.limit != null) vars.limit else 10
+output application/json
+---
+(payload filter ((item, index) ->
+!((item.ProductPrice__c == null) or (item.CurrencyCode__c == null)))) [offset to (offset + limit - 1)] 
+map (item) -> {
+    ExternalId: item.ExternalId,
+    Name: item.Name,
+    ProductCode: item.ProductCode,
+    Description: item.Description,
+    CurrencyCode: item.CurrencyCode__c,
+    ProductPrice: 
+    (item.ProductPrice__c as Number)
+   }]]>
+            </ee:set-payload>
+        </ee:message>
+    </ee:transform>
+
+    <!-- For each product, call currency conversion SAPI -->
+		<flow-ref doc:name="currencyConversionSapi-flowRef" doc:id="8124fd5a-1376-4ba9-9374-673ee92140ba" name="currencyConversion-sapiCall" target="exchangeRates"/>
+		<ee:transform doc:name="priceConvertedresponse" doc:id="a67f7d69-a326-4e2f-9a05-0fc97d3bb551" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+var targetCurrency = vars.currencyCode
+var exchangeRates = vars.exchangeRates
+
+fun convertPrice(price, fromCurrency, toCurrency, rates) =
+    if (fromCurrency == toCurrency) price
+    else  
+        price * (rates.rates[toCurrency] as Number)
+---
+ payload map ((item, index) ->{
+    "productId": item.ExternalId,
+    "productName": item.Name,
+    "productCode": item.ProductCode,
+    "description": item.Description,
+    "currencyCode": targetCurrency,
+    "productPrice": (((convertPrice(item.ProductPrice as Number, item.CurrencyCode, targetCurrency, exchangeRates)) as Number) as String {format: "0.00"}) as Number
+ } )]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" doc:name="endLogger" doc:id="15927c31-dd62-455a-b81a-42d333e8688b" message="End of get product Id flow"/>
+
+
+</flow>
+	<sub-flow name="get-product-sapiCall" doc:id="fc3423f8-a11d-499f-a86f-4cb429d46392" >
+		<logger level="INFO" doc:name="startLogger" doc:id="a6037cf9-3fac-4de6-949d-8265bfa33c89" message="Start of get product sapi call"/>
+		<http:request method="GET" doc:name="getProducts-sapiCall" doc:id="aa4d6329-68aa-4b3e-a5d2-acc0e70ec92b" config-ref="salesforceSapi-requestConfig" path="/api/products" >
+			<http:headers ><![CDATA[#[output application/java
+---
+{
+	"client_secret" : "abdhh",
+	"client_id" : "12345"
+}]]]></http:headers>
+		</http:request>
+		<logger level="INFO" doc:name="endLogger" doc:id="fd32ea16-ad3a-4176-a5aa-d047f4143dae" message="end of get product sapi call"/>
+	</sub-flow>
+	<sub-flow name="currencyConversion-sapiCall" doc:id="43a7272a-c7fe-4a50-87f4-a422b0c9b93a" >
+		<logger level="INFO" doc:name="starLogger" doc:id="3848f12d-30fc-4c70-b5b0-2498eb3bd897" message="Start of currency conversion sapi call"/>
+		<http:request method="GET" doc:name="currencyConversion-sapiCall" config-ref="currencyConversionSapi-requestConfig" path="/api/exchange"/>
+		<logger level="INFO" doc:name="endLogger" doc:id="a3520c80-e335-459d-b71b-a35fe786bcb4" message="End of currency conversion sapi call"/>
+	</sub-flow>
+
+</mule>

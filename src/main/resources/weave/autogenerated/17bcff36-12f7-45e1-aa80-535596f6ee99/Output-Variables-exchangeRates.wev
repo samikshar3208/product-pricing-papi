@@ -1,0 +1,4 @@
+%dw 2.0
+
+type auto_17bcff36_12f7_45e1_aa80_535596f6ee99_Output_Variables_exchangeRates = Any
+

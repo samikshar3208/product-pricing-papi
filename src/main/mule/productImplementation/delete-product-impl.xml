@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd">
+	<flow name="delete-productId-flow" doc:id="783c1c29-cfdc-498e-a8d8-4f28d129dc88" >
+		<logger level="INFO" doc:name="startLogger" doc:id="5df37ed5-85fd-41ec-90d5-477715f0950b" message="Start of delete product Id flow"/>
+		<http:request method="DELETE" doc:name="deleteProductId-sapiCall" doc:id="746a377a-b0df-4ea9-b678-8e1f6711290f" config-ref="salesforceSapi-requestConfig" path="/api/products">
+			<http:headers ><![CDATA[#[output application/java
+---
+{
+	"client_secret" : "abdhh",
+	"client_id" : "12345"
+}]]]></http:headers>
+
+		
+		</http:request>
+		<ee:transform doc:name="finalPayload" doc:id="8c227774-0142-4b96-aee2-8ae8c72fbd37" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<ee:transform doc:name="finalResponse" doc:id="d9ba1176-e1d2-4981-b317-e14bcbfc7f26" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+flatten(
+    payload map (item1) ->
+        item1.payload.items map (item) -> {
+            success: item.payload.success,
+            id: item.payload.id,
+            message: "Product updated successfully"
+        }
+)]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" doc:name="endLogger" doc:id="2b917c92-5f2d-447e-80b8-8e7e489bed2a" message="End of delete product Id flow"/>
+</flow>
+</mule>

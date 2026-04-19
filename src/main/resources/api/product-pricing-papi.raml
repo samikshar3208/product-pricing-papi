@@ -1,0 +1,109 @@
+#%RAML 1.0
+title: Product Pricing Process API
+version: v1
+
+types:
+  Product: !include /dataTypes/productDataType.raml
+  ProductResponse: !include /dataTypes/productResponse.raml 
+  getResponse: !include /dataTypes/getResponse.raml
+  updateProduct: !include /dataTypes/updateProduct.raml
+
+
+traits:
+  errorResponse: !include /trait/errorTrait.raml
+
+securitySchemes:
+  clientIdEnforcement: !include /securityScheme/securityScheme.raml
+
+
+/products:
+  get:
+    is: [ errorResponse ]
+    description: Get all products inventory with pagination and currency conversion
+    queryParameters:
+      limit?:
+        type: integer
+        example: 10
+        description: Number of records per page
+      offset?:
+        type: integer
+        example: 0
+        description: Starting index for records
+      currencyCode?:
+        type: string
+        example: INR
+        description: Convert product price into requested currency
+    responses:
+      200:
+        body:
+          application/json:
+            type: getResponse[]
+            example: !include /examples/get-product-response.json
+
+  delete:
+    description: Bulk delete products in Salesforce by ExternalIds
+    securedBy: [ clientIdEnforcement ]
+    is: [ errorResponse ]
+    body:
+      application/json:
+        type: object
+        properties:
+          ids:
+            type: array
+            items: string
+        example:
+          {
+            "ids": ["P11051998", "P22052001"]
+          }
+    responses:
+      200:
+        body:
+          application/json:
+            type: array
+            items:
+              type: object
+              properties:
+                id: string
+                success: boolean
+                message: string
+            example: !include /examples/delete-product-response.json
+
+
+
+  post:
+    is: [ errorResponse ]
+    description: Create a new product
+    body:
+      application/json:
+        type: Product[]
+        example: !include /examples/post-product-request.json  
+    responses:
+      201:
+        body:
+          application/json:
+            type: ProductResponse
+            example: !include /examples/post-product-response.json
+              
+  /{externalId}:
+    uriParameters:
+      externalId:
+        type: string
+        required: true
+        description: Unique ExternalId of product
+    put:
+      is: [ errorResponse ]
+      description: Update product (except ProductCode)
+      body:
+        application/json:
+          type: updateProduct
+          example: !include /examples/put-product-request.json
+      responses:
+        200:
+          body:
+            application/json:
+              type: ProductResponse
+              example: !include /examples/put-product-response.json
+                
+
+
+                

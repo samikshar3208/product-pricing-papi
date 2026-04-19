@@ -1,0 +1,7 @@
+listener:
+  productPricingPapi:
+    host: "0.0.0.0"
+    port: "8082"
+    connectionTimeout: "10000"
+    readTimeout: "20000"
+

@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd ">
+    <flow name="product-pricing-papi-main">
+        <http:listener config-ref="productPricingPapi-httpListenerConfig" path="/api/*">
+            <http:response statusCode="#[vars.httpStatus default 200]">
+                <http:headers><![CDATA[#[vars.outboundHeaders default {}]]]></http:headers>
+            </http:response>
+            <http:error-response statusCode="#[vars.httpStatus default 500]">
+                <http:body><![CDATA[#[payload]]]></http:body>
+                <http:headers><![CDATA[#[vars.outboundHeaders default {}]]]></http:headers>
+            </http:error-response>
+        </http:listener>
+        <apikit:router config-ref="product-pricing-papi-config" />
+    </flow>
+    <flow name="put:\products\(externalId):application\json:product-pricing-papi-config">
+        <ee:transform doc:name="incomingPayload" doc:id="f4b07091-8144-498f-a77c-22ede876bcaa">
+            <ee:message />
+            <ee:variables>
+                <ee:set-variable variableName="incomingPayload"><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-variable>
+            </ee:variables>
+        </ee:transform>
+        <flow-ref doc:name="update-productId-flowRef" doc:id="1cdb68ce-2d08-4aea-aad2-6359c735f2ac" name="update-productId-flow" />
+    </flow>
+    <flow name="get:\products:product-pricing-papi-config">
+        <ee:transform doc:name="queryParams" doc:id="cab85a96-189e-4c9c-b61d-e7a3c2aa1e06">
+            <ee:message />
+            <ee:variables>
+                <ee:set-variable variableName="limit"><![CDATA[%dw 2.0
+output application/json
+---
+if (attributes.queryParams.limit == null or attributes.queryParams.limit == " " or attributes.queryParams.limit >= sizeOf(payload)) 
+sizeOf(payload)  // take all
+else attributes.queryParams.limit]]></ee:set-variable>
+                <ee:set-variable variableName="offset"><![CDATA[%dw 2.0
+output application/json
+---
+attributes.queryParams.offset default 0]]></ee:set-variable>
+                <ee:set-variable variableName="currencyCode"><![CDATA[%dw 2.0
+output application/json
+---
+attributes.queryParams.currencyCode default "USD"]]></ee:set-variable>
+            </ee:variables>
+        </ee:transform>
+        <choice doc:name="getProducts" doc:id="e6d316ce-0045-44f3-9cae-dffd576aadb8">
+            <when expression="#[%dw 2.0&#xA;output application/json&#xA;---&#xA;(!isEmpty(attributes.queryParams['checkUniqueness'])) and &#xA;(attributes.queryParams['checkUniqueness'] == &quot;true&quot;)]">
+                <flow-ref doc:name="get-product-sapiCall-flowRef" doc:id="5d027cd1-65bb-4c23-ac8f-03acc152cfa1" name="get-product-sapiCall" />
+                <ee:transform doc:name="getResponse" doc:id="4d881904-95da-482f-a48c-601ed6a87a79">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+                    </ee:message>
+                </ee:transform>
+            </when>
+            <otherwise>
+                <flow-ref doc:name="get-product-flowRef" doc:id="4601d219-f37d-4088-862f-e5c2e55772cc" name="get-products-flow" />
+            </otherwise>
+        </choice>
+    </flow>
+    <flow name="post:\products:application\json:product-pricing-papi-config">
+        <ee:transform doc:name="incomingPayload" doc:id="072871bc-7fd7-4beb-8b88-d71b110c20c9">
+            <ee:message />
+            <ee:variables>
+                <ee:set-variable variableName="incomingPayload"><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-variable>
+            </ee:variables>
+        </ee:transform>
+        <flow-ref doc:name="create-productId-flowRef" doc:id="b686fa5d-6353-4dc8-a437-77671e5486a6" name="create-productId-flow" />
+    </flow>
+    <flow name="delete:\products:application\json:product-pricing-papi-config">
+        <ee:transform doc:name="incomingIds">
+            <ee:message />
+            <ee:variables>
+                <ee:set-variable variableName="ids"><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-variable>
+            </ee:variables>
+        </ee:transform>
+        <flow-ref doc:name="delete-productId-flowRef" doc:id="e565eb7c-6c4e-4a3e-ae15-31de9b97ab8b" name="delete-productId-flow" />
+    </flow>
+</mule>

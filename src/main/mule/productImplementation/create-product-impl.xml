@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd">
+	<flow name="create-productId-flow" doc:id="8d32e7a2-36df-4165-9e45-df7a952cb61b" >
+		<logger level="INFO" doc:name="startLogger" doc:id="f23a036f-35b6-4385-93f1-18081267d949" message="Start of create product Id flow"/>
+		<flow-ref doc:name="currency-conversion-flowRef" doc:id="b463e411-21bc-48a3-ac82-dd8048660768" name="currencyConversionSapi-flow"/>
+		<ee:transform doc:name="convertedPrice" doc:id="476d84a4-73ce-4763-94ab-c45eadbe1ecd">
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+var exchangeRates = vars.exchangeRates
+fun convertPrice(price, fromCurrency, rates) =
+    if (fromCurrency == rates.base) price
+    else 
+        (price as Number) / (rates.rates[fromCurrency] as Number)
+---
+ vars.incomingPayload map ((item, index) ->{
+    "externalId": item.externalId,
+    "name": item.name ,
+    "productCode": item.productCode,
+    "description": item.description,
+    "currencyCode": exchangeRates.base,
+    "productPrice": ((convertPrice(item.productPrice as Number, item.currencyCode, exchangeRates) as Number) as String {format: "0.00"}) as Number
+ } )
+
+
+
+]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+		<http:request method="POST" doc:name="salesforceSystemApiCall" doc:id="15631cf1-b0ed-496d-a246-6d16c237cd8d" config-ref="salesforceSapi-requestConfig" path="/api/products">
+			<http:headers ><![CDATA[#[output application/java
+---
+{
+	"client_secret" : "abdhh",
+	"client_id" : "12345"
+}]]]></http:headers>
+
+		</http:request>
+		<ee:transform doc:name="responsePayload" doc:id="6dff7dac-7b17-4f33-951f-cf04cc58cb75">
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+		<logger level="INFO" doc:name="endLogger" doc:id="f2000fc2-8996-452c-a500-81005b9db81f" message="End of create product Id flow"/>
+	</flow>
+	<sub-flow name="currencyConversionSapi-flow" doc:id="17bcff36-12f7-45e1-aa80-535596f6ee99" >
+		<logger level="INFO" doc:name="startLogger" doc:id="2e62ed26-9e72-4065-a1f8-c3126673b43b" message="Start of currency conversion sapi flow"/>
+		<flow-ref doc:name="calling-Currency-Conversion-sapiFlowRef" doc:id="50e3df78-0cf0-475c-802d-9ad9b685bf2f" name="currencyConversion-sapiCall" target="exchangeRates" />
+		<logger level="INFO" doc:name="endLogger" doc:id="ee8a58d1-f6ac-48f3-8f89-33a56ada274f" message="End of currency conversion sapi flow"/>
+	</sub-flow>
+</mule>

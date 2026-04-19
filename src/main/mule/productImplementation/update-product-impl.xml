@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd">
+	<flow name="update-productId-flow" doc:id="3c54f0ff-44d0-4c5f-8fd6-28820c3f0cbc" >
+		<logger level="INFO" doc:name="startLogger" doc:id="79b89310-8d45-4796-80af-9d3d6949b91a" message="Start of update product Id flow"/>
+		<ee:transform doc:name="mapIncomingPayload" doc:id="d7095af2-41a8-4639-a0fb-15aa9ad9b377" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+var incomingPayload = vars.incomingPayload
+output application/json
+---
+incomingPayload filterObject ((value, key) -> value != null and value != "")
+    // keep only fields with non-null and non-empty values
+    ]]></ee:set-payload>
+			</ee:message>
+			<ee:variables >
+			</ee:variables>
+		</ee:transform>
+		<flow-ref doc:name="currency-conversion-sapiCall" doc:id="35fddaf9-99b0-49ac-8890-79ddc47bde9f" name="currencyConversion-sapiCall" target="exchangeRates"/>
+		<ee:transform doc:name="convertPrice" doc:id="0de68cd5-3e6f-451d-a186-726cc08b09ce">
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+var exchangeRates = vars.exchangeRates
+fun convertPrice(price, fromCurrency, rates) =
+    if (fromCurrency == rates.base) price
+    else 
+        (price as Number) / (rates.rates[fromCurrency] as Number)
+---
+ {
+    ("name": payload.name) if (!isEmpty(payload.name )),
+    ("productCode": payload.productCode) if (!isEmpty(payload.productCode )),
+    ("description": payload.description) if (!isEmpty(payload.description )),
+    "currencyCode": exchangeRates.base,
+    "productPrice": ((convertPrice(payload.productPrice as Number, payload.currencyCode, exchangeRates) as Number) as String {format: "0.00"}) as Number
+ } 
+
+
+]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+		<http:request method="PUT" doc:name="updateProductId-sapiCall" doc:id="d56d7bfc-b335-4918-b39c-b028a6826544" config-ref="salesforceSapi-requestConfig" path="/api/products/{externalId}">
+			<http:uri-params ><![CDATA[#[output application/json
+---
+{
+	"externalId" : attributes.uriParams.'externalId'
+}]]]></http:uri-params>
+		
+		</http:request>
+		<ee:transform doc:name="response" doc:id="501ea2c7-f00a-40ee-99b5-efcf45c03295" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" doc:name="endLogger" doc:id="906cf0a5-d2da-4017-a6cc-185da5edbe7c" message="End of update product Id flow"/>
+	</flow>
+</mule>

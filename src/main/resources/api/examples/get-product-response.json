@@ -1,0 +1,18 @@
+[
+  {
+      "productId": "P67863874921",
+      "productName": "01",
+      "productCode": "B01",
+      "description": "Kitchen Bottle",
+      "currencyCode": "INR",
+      "productPrice": 44018.23
+  },
+  {
+      "productId": "P67863874920",
+      "productName": "01",
+      "productCode": "S1",
+      "description": "Used for storing",
+      "currencyCode": "INR",
+      "productPrice": 418.23
+  }
+]

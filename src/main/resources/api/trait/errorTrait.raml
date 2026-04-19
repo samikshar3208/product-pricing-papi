@@ -1,0 +1,14 @@
+#%RAML 1.0 Trait
+responses:
+  400:
+    body:
+      application/json:
+        example: { "error": "Bad request", "message": "Validation failed" }
+  404:
+    body:
+      application/json:
+        example: { "error": "Not Found", "message": "Product not found" }
+  500:
+    body:
+      application/json:
+        example: { "error": "Internal Server Error", "message": "Unexpected error occurred" }

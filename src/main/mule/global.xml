@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:api-gateway="http://www.mulesoft.org/schema/mule/api-gateway"
+	xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="
+http://www.mulesoft.org/schema/mule/api-gateway http://www.mulesoft.org/schema/mule/api-gateway/current/mule-api-gateway.xsd 
+http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd 
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd">
+	 <http:listener-config name="productPricingPapi-httpListenerConfig">
+        <http:listener-connection host="${listener.productPricingPapi.host}" port="${listener.productPricingPapi.port}" readTimeout="${listener.productPricingPapi.readTimeout}" connectionIdleTimeout="${listener.productPricingPapi.connectionTimeout}"/>
+    </http:listener-config>
+    <apikit:config name="product-pricing-papi-config" api="product-pricing-papi.raml" outboundHeadersMapName="outboundHeaders" httpStatusVarName="httpStatus" />
+   <http:request-config name="salesforceSapi-requestConfig" doc:name="HTTP Request configuration" doc:id="530da72f-45a9-4d4a-bf92-957797aa49eb" responseTimeout="${sapi.salesforce.responseTimeout}">
+		<http:request-connection host="${sapi.salesforce.host}" port="${sapi.salesforce.port}" connectionIdleTimeout="${sapi.salesforce.connectionTimeout}">
+			<reconnection >
+				<reconnect />
+			</reconnection>
+		</http:request-connection>
+	</http:request-config>
+	<http:request-config name="currencyConversionSapi-requestConfig" doc:name="HTTP Request configuration" doc:id="2ee6d849-18b5-4448-ab36-716937604dde" responseTimeout="${sapi.currencyConversion.responseTimeout}">
+		<http:request-connection host="${sapi.currencyConversion.host}" port="${sapi.currencyConversion.port}" connectionIdleTimeout="${sapi.currencyConversion.connectionTimeout}"/>
+	</http:request-config>
+	
+	<api-gateway:autodiscovery apiId="${apiId}" ignoreBasePath="true" doc:name="api-autodiscovery" doc:id="bbb1b1ff-e285-4e27-9a45-8367896ad396" flowRef="product-pricing-papi-main" />
+	<configuration-properties doc:name="common-configuration-properties" doc:id="2b006bd2-bed6-44ab-8dd7-b9f361e0cd72" file="config\config-common.yaml" />
+	<configuration-properties doc:name="env-configuration-properties" doc:id="22b696c5-89f0-43b6-97d9-b7e7d88ab5ad" file="config\config-${mule-env}.yaml" />
+	
+   </mule>

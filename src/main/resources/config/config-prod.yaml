@@ -1,0 +1,14 @@
+apiId: "123"
+
+sapi:
+  salesforce:
+    host: "localhost"
+    port: "8091"
+    responseTimeout: "120000"
+    connectionTimeout: "30000"
+    
+  currencyConversion:
+    host: "localhost"
+    port: "8081"
+    responseTimeout: "120000"
+    connectionTimeout: "30000"
